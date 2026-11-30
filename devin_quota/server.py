@@ -114,6 +114,7 @@ def predict(history):
             burned += v - prev
         elif v < prev:
             counter_reset_ts = t
+            burn_pts, burned = [], v
         burn_pts.append((t, burned))
         prev = v
     out = {"pct": pct, "reset_ts": reset_ts, "samples": len(pts),
@@ -131,10 +132,12 @@ def predict(history):
                 out["hot_exhaust_ts"] = time.time() + (100 - pct) / hot * 3600
                 if reset_ts:
                     out["hot_projected_pct_at_reset"] = pct + hot * (reset_ts - time.time()) / 3600
-    # week-to-date average rate: burned reconstructs cumulative positive burn,
-    # so burned/elapsed remains the mean slope even across a mid-week counter reset.
-    if week_start and pct is not None and time.time() > week_start:
-        elapsed_h = (time.time() - week_start) / 3600
+    # week-to-date average rate. A mid-week counter drop (e.g. plan upgrade
+    # changes the quota denominator) starts a new epoch: earlier samples use a
+    # different unit and are excluded, so rate = burned-since-reset / elapsed.
+    epoch_start = max(week_start or 0, counter_reset_ts or 0)
+    if week_start and pct is not None and time.time() > epoch_start:
+        elapsed_h = (time.time() - epoch_start) / 3600
         if elapsed_h > 0.2:
             rate = burned / elapsed_h
             out["rate_per_hour"] = rate

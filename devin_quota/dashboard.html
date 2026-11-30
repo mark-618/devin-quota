@@ -249,7 +249,7 @@ function render(){
 
   // actual usage: only real polled samples — the gap from reset to the first
   // sample is genuinely unknown, drawn as a faint "no data" segment below
-  const pts=(state.history||[]).filter(h=>h.p!=null&&h.ts*1000>weekStart)
+  const pts=(state.history||[]).filter(h=>h.p!=null&&h.ts*1000>=counterResetT)
     .map(h=>({t:h.ts*1000,v:h.p}));
   if(!pts.length) pts.push({t:now,v:pct});
 
