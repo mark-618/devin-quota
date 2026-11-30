@@ -472,7 +472,7 @@ function render(){
   const bucket=(a,b,lbl)=>{
     const e=Math.min(b,now);
     const va=valAt(Math.max(a,weekStart)),vb=valAt(e);
-    const nd=e>a&&(va==null||vb==null||!has(a,e));
+    const nd=e>a&&(vb==null||!has(a,e));
     return {a,b,lbl,v:nd?null:burnIn(a,e),nodata:nd,cur:a<=now&&b>now};
   };
   const mkBars=(buckets,bEl,lEl)=>{
