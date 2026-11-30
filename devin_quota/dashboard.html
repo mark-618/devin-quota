@@ -222,6 +222,7 @@ function render(){
   const pct=q.weekly_percentage??0;
   const resetT=new Date(q.weekly_reset_at).getTime();
   const weekStart=resetT-7*DAY;
+  const counterResetT=p.counter_reset_ts?p.counter_reset_ts*1000:weekStart;
 
   $("pct").textContent=Math.round(pct)+"%";
   // headline: "Weekly usage · Ends Nov 1 · On pace to hit the limit Oct 30"
@@ -440,10 +441,19 @@ function render(){
   $("mRate").innerHTML=rate!=null?`${rate.toFixed(1)}<small>%/day</small>`:"—";
   $("mRateS").textContent=hasRate?"week-to-date average":"need ≥2 samples";
   // 本小时/今日 deltas from measured samples
-  const since=ms=>{const base=[...pts].reverse().find(pt=>pt.t<=now-ms);return base?pct-base.v:0;};
-  const v1h=since(36e5);
+  const burnIn=(a,b)=>{
+    let total=0,prev=null;
+    for(const pt of pts){
+      if(pt.t<=a){prev=pt.v;continue;}
+      if(pt.t>b)break;
+      if(prev!=null&&pt.v>prev)total+=pt.v-prev;
+      prev=pt.v;
+    }
+    return total;
+  };
+  const v1h=burnIn(now-36e5,now);
   const dayStart=new Date();dayStart.setHours(0,0,0,0);
-  const vToday=since(now-dayStart.getTime());
+  const vToday=burnIn(dayStart.getTime(),now);
   $("mHour").innerHTML=`${v1h>0?"+":""}${v1h.toFixed(0)}<small>%</small>`;
   $("mHourS").textContent="burned last 60min"+(v1h===0?" · idle":"");
   $("mToday").innerHTML=`${vToday>0?"+":""}${vToday.toFixed(0)}<small>%</small>`;
@@ -463,7 +473,7 @@ function render(){
     const e=Math.min(b,now);
     const va=valAt(Math.max(a,weekStart)),vb=valAt(e);
     const nd=e>a&&(va==null||vb==null||!has(a,e));
-    return {a,b,lbl,v:nd?null:Math.max(0,vb-va),nodata:nd,cur:a<=now&&b>now};
+    return {a,b,lbl,v:nd?null:burnIn(a,e),nodata:nd,cur:a<=now&&b>now};
   };
   const mkBars=(buckets,bEl,lEl)=>{
     const mx=Math.max(1,...buckets.map(b=>b.v??0));
@@ -487,7 +497,7 @@ function render(){
 
   // ---------- token/quota burn: cumulative input tokens per session ----------
   const trows=((state.tokens&&state.tokens.rows)||[]).filter(r=>r[1]*1000>weekStart);
-  const brows=((state.tokens&&state.tokens.billed)||[]).filter(r=>r[1]*1000>weekStart);
+  const brows=((state.tokens&&state.tokens.billed)||[]).filter(r=>r[1]*1000>counterResetT);
   drawSess(trows,$("cv2"),$("tokLeg"),C,dpr,weekStart,resetT,now,1,fmtTok);
   // est. % of weekly quota: distribute observed pct across billed tokens
   const bTot=brows.reduce((a,r)=>a+r[2],0)||1;

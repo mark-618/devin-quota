@@ -77,8 +77,10 @@ cannot open files under TCC-protected directories.
 
 Same week-to-date convention as OpenCode / ccusage / session-meter tools:
 
-- `weekly_percentage` is cumulative since reset, so
-  `pct / elapsed_hours` is the true average slope of the underlying
+- `weekly_percentage` is normally cumulative since reset. If the counter is
+  reset mid-week, the dashboard reconstructs cumulative burn by summing only
+  positive increments, so the downward reset jump is never treated as negative
+  consumption; `burned / elapsed_hours` is the average slope of the underlying
   curve — more reliable than short-window slopes (integer-% granularity
   makes them pure noise)
 - `projected_pct_at_reset = pct + rate × (reset − now)`
