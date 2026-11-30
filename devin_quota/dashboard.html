@@ -257,10 +257,8 @@ function render(){
   const hasRate=p.rate_per_hour!=null&&p.rate_per_hour>0;
   const exhaustT=hasRate&&p.exhaust_ts?p.exhaust_ts*1000:null;
 
-  // y domain: enough to show 100 line + forecast overshoot (like opencode 150%)
-  let yMax=100*1.35;
-  if(exhaustT&&exhaustT<resetT) yMax=Math.max(yMax,(100+clamp(p.rate_per_day,0,50))*1.25);
-  if(p.hot_exhaust_ts&&p.hot_exhaust_ts*1000<resetT) yMax=Math.max(yMax,(100+clamp(p.hot_rate_per_day,0,80))*1.15);
+  // y domain: fixed at 100%; forecast lines are clamped at the top
+  const yMax=100;
   const x0=view?view.x0:weekStart, x1=view?view.x1:resetT;
   const X=t=>18+(clamp(t,x0,x1)-x0)/(x1-x0)*(W-36);
   const Y=v=>H-30-(v/yMax)*(H-50);
